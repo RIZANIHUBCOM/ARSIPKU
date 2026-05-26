@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArsipKu — Manajemen Berkas Digital (Versi Link Drive)</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Epilogue:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2127;
+    --border: #2a2d35;
+    --accent: #e8c87a;
+    --accent2: #7ac4e8;
+    --accent3: #c87ae8;
+    --text: #e8e9ec;
+    --muted: #7a7f8e;
+    --danger: #e87a7a;
+    --success: #7ae8a0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Epilogue', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(232,200,122,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 10% 80%, rgba(122,196,232,0.05) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(14,15,17,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--muted); font-size: 0.75rem; font-family: 'DM Mono', monospace; display: block; margin-top: -4px; }
+
+  .header-actions { display: flex; gap: 0.75rem; align-items: center; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'Epilogue', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary {
+    background: var(--accent);
+    color: #0e0f11;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: #f0d48a; border-color: #f0d48a; color: #0e0f11; }
+
+  .container {
+    position: relative; z-index: 1;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem 1.5rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .stat-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+  }
+  .stat-label { font-size: 0.75rem; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-value { font-size: 1.5rem; font-weight: 600; line-height: 1.2; margin-top: 2px; }
+
+  .toolbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.2rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
+  }
+
+  .search-wrap {
+    position: relative; flex: 1; min-width: 220px;
+  }
+  .search-wrap svg {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none;
+  }
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem 0.6rem 2.5rem;
+    color: var(--text);
+    font-family: 'Epilogue', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap input::placeholder { color: var(--muted); }
+
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 2rem 0.6rem 0.75rem;
+    color: var(--text);
+    font-family: 'Epilogue', sans-serif;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a7f8e' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    transition: border-color 0.15s;
+  }
+  select:focus { border-color: var(--accent); }
+
+  .type-filters {
+    display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem;
+  }
+  .chip {
+    padding: 0.4rem 1rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 0.4rem;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #0e0f11; font-weight: 600; }
+  .chip .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  .doc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+
+  .doc-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    animation: fadeIn 0.3s ease both;
+  }
+  .doc-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .doc-card:hover { border-color: var(--border); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+  .doc-card:hover::before { opacity: 1; }
+
+  .doc-card[data-type="surat"]::before { background: var(--accent); }
+  .doc-card[data-type="laporan"]::before { background: var(--accent2); }
+  .doc-card[data-type="kontrak"]::before { background: var(--accent3); }
+  .doc-card[data-type="keuangan"]::before { background: var(--success); }
+  .doc-card[data-type="lainnya"]::before { background: var(--muted); }
+
+  .doc-card-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+  .doc-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+  }
+  .doc-menu-btn {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; padding: 4px; border-radius: 6px;
+    transition: all 0.15s; font-size: 1.1rem;
+    line-height: 1;
+  }
+  .doc-menu-btn:hover { background: var(--surface2); color: var(--text); }
+
+  .doc-title {
+    font-weight: 600; font-size: 0.95rem;
+    line-height: 1.35;
+    margin-bottom: 0.35rem;
+    color: var(--text);
+  }
+  .doc-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 0.75rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .doc-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  .doc-type-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .doc-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .type-surat { background: rgba(232,200,122,0.12); color: var(--accent); }
+  .type-laporan { background: rgba(122,196,232,0.12); color: var(--accent2); }
+  .type-kontrak { background: rgba(200,122,232,0.12); color: var(--accent3); }
+  .type-keuangan { background: rgba(122,232,160,0.12); color: var(--success); }
+  .type-lainnya { background: rgba(122,127,142,0.12); color: var(--muted); }
+
+  .icon-surat { background: rgba(232,200,122,0.1); }
+  .icon-laporan { background: rgba(122,196,232,0.1); }
+  .icon-kontrak { background: rgba(200,122,232,0.1); }
+  .icon-keuangan { background: rgba(122,232,160,0.1); }
+  .icon-lainnya { background: rgba(122,127,142,0.1); }
+
+  .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); grid-column: 1 / -1; }
+  .empty-state h3 { font-size: 1.1rem; color: var(--text); margin-bottom: 0.5rem; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s; padding: 1rem;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    transform: scale(0.95) translateY(20px); transition: transform 0.25s ease;
+  }
+  .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+  .modal-header { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 1.3rem; color: var(--accent); }
+  .modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.3rem; padding: 4px; border-radius: 6px; transition: all 0.15s; }
+  .modal-close:hover { background: var(--surface2); color: var(--text); }
+  .modal-body { padding: 1.5rem; }
+
+  .form-group { margin-bottom: 1.2rem; }
+  .form-label { display: block; font-size: 0.78rem; font-family: 'DM Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+  
+  .form-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.65rem 0.85rem; color: var(--text); font-family: 'Epilogue', sans-serif; font-size: 0.9rem; outline: none; transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  textarea.form-input { resize: vertical; min-height: 80px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  .file-drop { border: 2px dashed var(--border); border-radius: 10px; padding: 1.5rem; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+  .file-drop:hover { border-color: var(--accent); background: rgba(232,200,122,0.04); }
+  .file-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .file-chosen { font-size: 0.8rem; color: var(--success); margin-top: 0.5rem; font-family: 'DM Mono', monospace; }
+
+  .modal-footer { padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); display: flex; gap: 0.75rem; justify-content: flex-end; }
+
+  /* DETAIL MODAL */
+  .detail-modal { max-width: 580px; }
+  .detail-doc-header { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1.5rem; }
+  .detail-icon { width: 60px; height: 60px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; flex-shrink: 0; }
+  .detail-info h2 { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.4rem; }
+  .detail-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+  .detail-meta-item label { font-size: 0.7rem; font-family: 'DM Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.25rem; }
+  .detail-meta-item span { font-size: 0.9rem; }
+  .detail-desc-text { font-size: 0.88rem; color: var(--text); line-height: 1.6; background: var(--surface2); border-radius: 8px; padding: 0.85rem; }
+
+  /* CONTEXT MENU */
+  .context-menu { position: fixed; z-index: 300; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.4rem; min-width: 150px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); display: none; }
+  .context-menu.show { display: block; }
+  .ctx-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.85rem; border-radius: 7px; cursor: pointer; font-size: 0.85rem; }
+  .ctx-item:hover { background: var(--surface2); }
+  .ctx-item.danger { color: var(--danger); }
+
+  .view-toggle { display: flex; gap: 0.25rem; }
+  .doc-list { display: flex; flex-direction: column; gap: 0.5rem; }
+  .doc-list-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem 1.2rem; display: flex; align-items: center; gap: 1rem; cursor: pointer; transition: all 0.15s; }
+  .doc-list-item:hover { border-color: var(--border); background: var(--surface2); }
+  .doc-list-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+  .doc-list-info { flex: 1; min-width: 0; }
+  .doc-list-title { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-list-desc { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-list-right { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
+
+  .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 400; display: flex; flex-direction: column; gap: 0.5rem; }
+  .toast { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1.2rem; font-size: 0.85rem; display: flex; align-items: center; gap: 0.6rem; box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
+  .toast.success { border-color: rgba(122,232,160,0.3); }
+  .toast.danger { border-color: rgba(232,122,122,0.3); }
+
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .section-title { font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+  .doc-count { color: var(--accent); font-weight: 600; }
+
+  @media (max-width: 768px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .form-row { grid-template-columns: 1fr; }
+    .detail-meta-grid { grid-template-columns: 1fr; }
+  }
+
+  .file-link-badge { display: inline-block; background: #2b301a; color: #e8db7a; border: 1px solid #585020; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-top: 4px; font-family: 'DM Mono', monospace; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ArsipKu <span>Manajemen Berkas Digital</span></div>
+  <div class="header-actions">
+    <button class="btn btn-primary" onclick="openAddModal()">➕ Tambah Berkas</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="stats-bar" id="statsBar"></div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="searchInput" placeholder="Cari nama berkas, keterangan..." oninput="renderDocs()">
+    </div>
+    <select id="monthFilter" onchange="renderDocs()">
+      <option value="">Semua Bulan</option>
+      <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option><option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+    </select>
+    <select id="yearFilter" onchange="renderDocs()"><option value="">Semua Tahun</option></select>
+    <select id="sortFilter" onchange="renderDocs()">
+      <option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="name">Nama A-Z</option>
+    </select>
+  </div>
+
+  <div class="type-filters" id="typeFilters"></div>
+
+  <div class="section-header">
+    <span class="section-title">Berkas — <span class="doc-count" id="docCount">0</span> item</span>
+  </div>
+  <div id="docContainer"></div>
+</div>
+
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Tambah Berkas Baru</span>
+      <button class="modal-close" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nama Berkas *</label>
+        <input type="text" class="form-input" id="fName" placeholder="cth. Surat Perjanjian Kerja 2026">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Jenis Dokumen *</label>
+          <select class="form-input" id="fType">
+            <option value="surat">📄 Surat</option><option value="laporan">📊 Laporan</option><option value="kontrak">📋 Kontrak</option><option value="keuangan">💰 Keuangan</option><option value="lainnya">📁 Lainnya</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tanggal Dokumen *</label>
+          <input type="date" class="form-input" id="fDate">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nomor Referensi</label>
+        <input type="text" class="form-input" id="fRef" placeholder="cth. SK-001/HRD/2026">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Keterangan</label>
+        <textarea class="form-input" id="fDesc" placeholder="Deskripsi singkat isi dokumen..."></textarea>
+      </div>
+      
+      <div class="form-group" style="background: rgba(232,200,122,0.03); padding: 12px; border: 1px solid var(--border); border-radius: 8px;">
+        <label class="form-label" style="color: var(--accent); font-weight: 600;">Opsi 1: Tempel Teks Link Google Drive (Untuk File Besar)</label>
+        <input type="url" class="form-input" id="fDriveUrl" placeholder="https://drive.google.com/file/d/..." oninput="checkLinkInput(this)">
+      </div>
+
+      <div class="form-group" id="uploadSection">
+        <label class="form-label">Opsi 2: Atau Unggah File Fisik Secara Lokal (Maksimal 5MB)</label>
+        <div class="file-drop" id="fileDrop">
+          <input type="file" id="fFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" onchange="handleFileSelect(this)">
+          <div class="upload-icon">📎</div>
+          <div class="upload-text">Klik atau seret file fisik Anda ke sini</div>
+          <div class="file-chosen" id="fileChosen"></div>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label class="form-label">Tag / Label</label>
+        <input type="text" class="form-input" id="fTags" placeholder="pisahkan dengan koma, cth: penting, hr">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeAddModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveDoc()">Simpan Berkas</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="detailModal">
+  <div class="modal detail-modal">
+    <div class="modal-header">
+      <span class="modal-title">Detail Berkas</span>
+      <button class="modal-close" onclick="closeDetailModal()">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeDetailModal()">Tutup</button>
+      <button class="btn" id="detailEditBtn">✏️ Edit</button>
+      <button class="btn btn-primary" id="detailViewBtn" style="display:none" onclick="openFileViewer()">👁️ Lihat File</button>
+    </div>
+  </div>
+</div>
+
+<div class="context-menu" id="ctxMenu">
+  <div class="ctx-item" onclick="ctxView()">👁️ Lihat Detail</div>
+  <div class="ctx-item" onclick="ctxEdit()">✏️ Edit</div>
+  <div class="ctx-item danger" onclick="ctxDelete()">🗑️ Hapus</div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ===================== HYBRID STORAGE ENGINE =====================
+const DB_NAME = 'ArsipKuHybridDB';
+const STORE_NAME = 'berkas_store';
+let db = null;
+let useFallbackStorage = false;
+
+let docs = [];
+let activeType = '';
+let currentView = 'grid';
+let editId = null;
+let ctxDocId = null;
+let selectedFile = null;
+
+const BULAN = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const TYPE_CONFIG = {
+  surat:    { icon: '📄', label: 'Surat',    dot: '#e8c87a' },
+  laporan:  { icon: '📊', label: 'Laporan',  dot: '#7ac4e8' },
+  kontrak:  { icon: '📋', label: 'Kontrak',  dot: '#c87ae8' },
+  keuangan: { icon: '💰', label: 'Keuangan', dot: '#7ae8a0' },
+  lainnya:  { icon: '📁', label: 'Lainnya',  dot: '#7a7f8e' },
+};
+
+function initStorageEngine() {
+  return new Promise((resolve) => {
+    if (!window.indexedDB) { switchToFallback(); return resolve(); }
+    try {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = e => { e.target.result.createObjectStore(STORE_NAME, { keyPath: 'id' }); };
+      request.onsuccess = e => { db = e.target.result; resolve(); };
+      request.onerror = () => { switchToFallback(); resolve(); };
+    } catch { switchToFallback(); resolve(); }
+  });
+}
+
+function switchToFallback() { useFallbackStorage = true; }
+
+function getAllDocs() {
+  return new Promise((resolve) => {
+    if (useFallbackStorage) {
+      const d = localStorage.getItem('arsipku_hybrid_data');
+      return resolve(d ? JSON.parse(d) : []);
+    }
+    const store = db.transaction([STORE_NAME], 'readonly').objectStore(STORE_NAME);
+    const r = store.getAll();
+    r.onsuccess = () => resolve(r.result || []);
+    r.onerror = () => resolve([]);
+  });
+}
+
+function commitDoc(doc) {
+  return new Promise((resolve, reject) => {
+    if (useFallbackStorage) {
+      const idx = docs.findIndex(d => d.id === doc.id);
+      if (idx !== -1) docs[idx] = doc; else docs.unshift(doc);
+      try {
+        localStorage.setItem('arsipku_hybrid_data', JSON.stringify(docs));
+        resolve();
+      } catch { reject(); }
+      return;
+    }
+    const r = db.transaction([STORE_NAME], 'readwrite').objectStore(STORE_NAME).put(doc);
+    r.onsuccess = () => resolve();
+    r.onerror = () => reject();
+  });
+}
+
+function removeDoc(id) {
+  return new Promise((resolve) => {
+    if (useFallbackStorage) {
+      docs = docs.filter(x => x.id !== id);
+      localStorage.setItem('arsipku_hybrid_data', JSON.stringify(docs));
+      return resolve();
+    }
+    const r = db.transaction([STORE_NAME], 'readwrite').objectStore(STORE_NAME).delete(id);
+    r.onsuccess = () => resolve();
+  });
+}
+
+async function checkAndSeed() {
+  const data = await getAllDocs();
+  const seeded = localStorage.getItem('arsipku_seed_status_hybrid');
+  if (data.length === 0 && !seeded) {
+    const demos = [
+      { id: uid(), name: 'Contoh Berkas Menggunakan Link Drive', type: 'surat', date: '2026-05-26', ref: 'DRIVE-LINK/001', desc: 'Ini adalah demonstrasi penyimpanan file besar menggunakan alamat eksternal Google Drive.', tags: ['drive','cloud'], fileName: 'Google Drive Link', fileData: '', driveUrl: 'https://drive.google.com' }
+    ];
+    docs = demos;
+    if (useFallbackStorage) localStorage.setItem('arsipku_hybrid_data', JSON.stringify(docs));
+    else await commitDoc(demos[0]);
+    localStorage.setItem('arsipku_seed_status_hybrid', 'true');
+  } else {
+    docs = data;
+    if (!seeded) localStorage.setItem('arsipku_seed_status_hybrid', 'true');
+  }
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// ===================== CONTROL ACTION FORM =====================
+function openAddModal(id = null) {
+  editId = id;
+  const modal = document.getElementById('addModal');
+  document.getElementById('uploadSection').style.opacity = '1';
+  document.getElementById('fFile').disabled = false;
+
+  if (id) {
+    const d = docs.find(x => x.id === id);
+    if (!d) return;
+    document.getElementById('fName').value = d.name || '';
+    document.getElementById('fType').value = d.type || 'lainnya';
+    document.getElementById('fDate').value = d.date || '';
+    document.getElementById('fRef').value = d.ref || '';
+    document.getElementById('fDesc').value = d.desc || '';
+    document.getElementById('fTags').value = (d.tags||[]).join(', ');
+    document.getElementById('fDriveUrl').value = d.driveUrl || '';
+    document.getElementById('fileChosen').textContent = d.fileName ? '📎 ' + d.fileName : '';
+    selectedFile = d.fileData ? { name: d.fileName, data: d.fileData } : null;
+    
+    if(d.driveUrl) {
+      document.getElementById('uploadSection').style.opacity = '0.4';
+      document.getElementById('fFile').disabled = true;
+    }
+  } else {
+    document.getElementById('fName').value = '';
+    document.getElementById('fType').value = 'surat';
+    document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('fRef').value = '';
+    document.getElementById('fDesc').value = '';
+    document.getElementById('fTags').value = '';
+    document.getElementById('fDriveUrl').value = '';
+    document.getElementById('fileChosen').textContent = '';
+    document.getElementById('fFile').value = '';
+    selectedFile = null;
+  }
+  modal.classList.add('open');
+}
+
+function closeAddModal() { document.getElementById('addModal').classList.remove('open'); editId = null; selectedFile = null; }
+
+function checkLinkInput(input) {
+  const uploadSec = document.getElementById('uploadSection');
+  const fileInp = document.getElementById('fFile');
+  if (input.value.trim() !== "") {
+    uploadSec.style.opacity = "0.4";
+    fileInp.disabled = true;
+    document.getElementById('fileChosen').textContent = '';
+    selectedFile = null;
+  } else {
+    uploadSec.style.opacity = "1";
+    fileInp.disabled = false;
+  }
+}
+
+function handleFileSelect(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { showToast('File fisik terlalu besar (Maks. 5MB). Untuk file besar silakan gunakan Opsi Link Drive di atas!', 'danger'); input.value = ''; return; }
+  
+  const reader = new FileReader();
+  reader.onload = e => {
+    selectedFile = { name: file.name, data: e.target.result };
+    document.getElementById('fileChosen').textContent = '📎 ' + file.name;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveDoc() {
+  const name = document.getElementById('fName').value.trim();
+  const type = document.getElementById('fType').value;
+  const date = document.getElementById('fDate').value;
+  const driveUrl = document.getElementById('fDriveUrl').value.trim();
+  
+  if (!name || !date) { showToast('Nama dan Tanggal wajib diisi', 'danger'); return; }
+
+  const tags = document.getElementById('fTags').value.split(',').map(t=>t.trim()).filter(Boolean);
+
+  let targetDoc;
+  if (editId) {
+    const idx = docs.findIndex(d => d.id === editId);
+    if (idx !== -1) {
+      docs[idx] = {
+        ...docs[idx], name, type, date, driveUrl,
+        ref: document.getElementById('fRef').value.trim(),
+        desc: document.getElementById('fDesc').value.trim(),
+        tags,
+        fileName: driveUrl ? 'Google Drive Link' : (selectedFile ? selectedFile.name : ''),
+        fileData: driveUrl ? '' : (selectedFile ? selectedFile.data : '')
+      };
+      targetDoc = docs[idx];
+    }
+  } else {
+    targetDoc = {
+      id: uid(), name, type, date, driveUrl,
+      ref: document.getElementById('fRef').value.trim(),
+      desc: document.getElementById('fDesc').value.trim(),
+      tags,
+      fileName: driveUrl ? 'Google Drive Link' : (selectedFile ? selectedFile.name : ''),
+      fileData: driveUrl ? '' : (selectedFile ? selectedFile.data : ''),
+      createdAt: Date.now(),
+    };
+    docs.unshift(targetDoc);
+  }
+
+  try {
+    await commitDoc(targetDoc);
+    showToast('Berkas disimpan ✔', 'success');
+    closeAddModal();
+    renderAll();
+  } catch {
+    showToast('Penyimpanan penuh/gagal.', 'danger');
+  }
+}
+
+// ===================== LOGIKA TAMPILAN =====================
+function renderAll() { renderStats(); renderTypeFilters(); renderYearFilter(); renderDocs(); }
+
+function renderStats() {
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(232,200,122,0.1)">📂</div>
+      <div><div class="stat-label">Total Berkas</div><div class="stat-value">${docs.length}</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(122,232,160,0.1)">📄</div>
+      <div><div class="stat-label">Fisik Lokal</div><div class="stat-value">${docs.filter(d=>!d.driveUrl).length}</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(200,122,232,0.1)">🌐</div>
+      <div><div class="stat-label">Link Cloud</div><div class="stat-value">${docs.filter(d=>d.driveUrl).length}</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(122,196,232,0.1)">🏷️</div>
+      <div><div class="stat-label">Kategori</div><div class="stat-value">${[...new Set(docs.map(d=>d.type))].length}</div></div>
+    </div>
+  `;
+}
+
+function renderTypeFilters() {
+  const counts = {}; Object.keys(TYPE_CONFIG).forEach(t => counts[t] = docs.filter(d => d.type === t).length);
+  document.getElementById('typeFilters').innerHTML = `<div class="chip ${activeType===''?'active':''}" onclick="setType('')"><span class="dot" style="background:#7a7f8e"></span> Semua (${docs.length})</div>` + 
+    Object.entries(TYPE_CONFIG).map(([k,v]) => `<div class="chip ${activeType===k?'active':''}" onclick="setType('${k}')"><span class="dot" style="background:${v.dot}"></span> ${v.icon} ${v.label} (${counts[k]})</div>`).join('');
+}
+
+function renderYearFilter() {
+  const years = [...new Set(docs.map(d => new Date(d.date).getFullYear()))].sort((a,b)=>b-a);
+  const sel = document.getElementById('yearFilter');
+  sel.innerHTML = '<option value="">Semua Tahun</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+}
+
+function getFiltered() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const month = document.getElementById('monthFilter').value;
+  const year = document.getElementById('yearFilter').value;
+  const sort = document.getElementById('sortFilter').value;
+
+  let filtered = docs.filter(d => {
+    const dt = new Date(d.date);
+    return (!activeType || d.type === activeType) &&
+           (!q || d.name.toLowerCase().includes(q) || (d.desc||'').toLowerCase().includes(q)) &&
+           (!month || (dt.getMonth()+1) == month) && (!year || dt.getFullYear() == year);
+  });
+
+  if (sort === 'newest') filtered.sort((a,b) => new Date(b.date) - new Date(a.date));
+  else if (sort === 'oldest') filtered.sort((a,b) => new Date(a.date) - new Date(b.date));
+  else if (sort === 'name') filtered.sort((a,b) => a.name.localeCompare(b.name));
+  return filtered;
+}
+
+function renderDocs() {
+  const filtered = getFiltered();
+  document.getElementById('docCount').textContent = filtered.length;
+  const container = document.getElementById('docContainer');
+  if (filtered.length === 0) { container.innerHTML = `<div class="empty-state"><h3>Tidak ada berkas ditemukan</h3></div>`; return; }
+  container.innerHTML = `<div class="doc-grid">${filtered.map(d => cardHTML(d)).join('')}</div>`;
+}
+
+function cardHTML(d) {
+  const t = TYPE_CONFIG[d.type] || TYPE_CONFIG.lainnya;
+  const dt = new Date(d.date);
+  const badgeLink = d.driveUrl ? `<div class="file-link-badge">☁️ Google Drive</div>` : '';
+  return `
+    <div class="doc-card" data-type="${d.type}" onclick="openDetail('${d.id}')">
+      <div class="doc-card-header">
+        <div class="doc-icon icon-${d.type}">${t.icon}</div>
+        <button class="doc-menu-btn" onclick="openCtx(event,'${d.id}')">⋮</button>
+      </div>
+      <div class="doc-title">${escHtml(d.name)}</div>
+      <div class="doc-desc">${escHtml(d.desc || '(Tidak ada keterangan)')}</div>
+      ${badgeLink}
+      <div class="doc-meta" style="margin-top:8px;">
+        <span class="doc-type-badge type-${d.type}">${t.label}</span>
+        <span class="doc-date">${dt.getDate()}/${dt.getMonth()+1}/${dt.getFullYear()}</span>
+      </div>
+    </div>
+  `;
+}
+
+function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function setType(t) { activeType = t; renderTypeFilters(); renderDocs(); }
+
+// ===================== VIEW DETAIL & INTEGRASI DRIVE LINK =====================
+function openDetail(id) {
+  const d = docs.find(x => x.id === id);
+  if (!d) return;
+  currentDetailDoc = d;
+  const t = TYPE_CONFIG[d.type] || TYPE_CONFIG.lainnya;
+  const dt = new Date(d.date);
+
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-doc-header">
+      <div class="detail-icon icon-${d.type}">${t.icon}</div>
+      <div class="detail-info"><h2>${escHtml(d.name)}</h2></div>
+    </div>
+    <div class="detail-meta-grid">
+      <div class="detail-meta-item"><label>Tanggal</label><span>📅 ${dt.getDate()}-${dt.getMonth()+1}-${dt.getFullYear()}</span></div>
+      <div class="detail-meta-item"><label>Referensi</label><span>${d.ref ? escHtml(d.ref) : '—'}</span></div>
+      <div class="detail-meta-item"><label>Tipe Berkas</label><span>${d.driveUrl ? '🔗 Cloud (Google Drive Link)' : '📁 Fisik Terunggah Lokal'}</span></div>
+    </div>
+    <div class="detail-desc-text">${escHtml(d.desc || '(Tidak ada keterangan)')}</div>
+  `;
+
+  document.getElementById('detailEditBtn').onclick = () => { closeDetailModal(); openAddModal(d.id); };
+  
+  const viewBtn = document.getElementById('detailViewBtn');
+  if (d.driveUrl || d.fileData) {
+    viewBtn.style.display = '';
+    viewBtn.textContent = d.driveUrl ? '🔗 Buka Google Drive' : '👁️ Lihat File';
+  } else {
+    viewBtn.style.display = 'none';
+  }
+
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function openFileViewer() {
+  const d = currentDetailDoc;
+  if (!d) return;
+  
+  if (d.driveUrl) {
+    // JIKA BERKAS MEMILIKI LINK DRIVE: Langsung buka tab baru ke Google Drive asli
+    window.open(d.driveUrl, '_blank');
+  } else if (d.fileData) {
+    // JIKA BERKAS LOKAL: Tampilkan preview biasa (jika didukung)
+    const ext = d.fileName.split('.').pop().toLowerCase();
+    const overlay = document.createElement('div');
+    overlay.style = "position:fixed; inset:0; z-index:999; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; padding:2rem;";
+    overlay.onclick = () => overlay.remove();
+    
+    if (['jpg','jpeg','png','gif','webp'].includes(ext)) {
+      overlay.innerHTML = `<img src="${d.fileData}" style="max-width:100%; max-height:100%; object-fit:contain;">`;
+    } else if (ext === 'pdf') {
+      overlay.innerHTML = `<iframe src="${d.fileData}" style="width:80%; height:90%; border:none; background:#fff;"></iframe>`;
+    } else {
+      overlay.innerHTML = `<div style="color:#fff; text-align:center;"><h3>Preview Tidak Tersedia</h3><p>Silakan klik tombol edit/unduh.</p></div>`;
+    }
+    document.body.appendChild(overlay);
+  }
+}
+
+function closeDetailModal() { document.getElementById('detailModal').classList.remove('open'); }
+
+// ===================== CONTEXT MENU MENU UTILITY =====================
+function openCtx(e, id) {
+  e.stopPropagation(); ctxDocId = id;
+  const menu = document.getElementById('ctxMenu');
+  menu.style.left = Math.min(e.clientX, window.innerWidth - 160) + 'px';
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 120) + 'px';
+  menu.classList.add('show');
+}
+function closeCtx() { document.getElementById('ctxMenu').classList.remove('show'); }
+function ctxView() { closeCtx(); openDetail(ctxDocId); }
+function ctxEdit() { closeCtx(); openAddModal(ctxDocId); }
+
+async function ctxDelete() {
+  closeCtx(); if (!ctxDocId) return;
+  if (confirm(`Hapus berkas ini secara permanen?`)) {
+    await removeDoc(ctxDocId);
+    docs = docs.filter(x => x.id !== ctxDocId);
+    renderAll();
+    showToast('Berkas dihapus', 'danger');
+  }
+}
+
+document.addEventListener('click', closeCtx);
+function showToast(msg, type = 'success') {
+  const tc = document.getElementById('toastContainer');
+  const t = document.createElement('div'); t.className = `toast ${type}`; t.innerHTML = msg; tc.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// Initial
+(async () => { await initStorageEngine(); await checkAndSeed(); renderAll(); })();
+</script>
+</body>
+</html>
